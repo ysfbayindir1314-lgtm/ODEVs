@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>İslam Quiz Oyunu</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  overflow:hidden;
+  color:white;
+}
+
+/* 🌈 ANİMASYONLU ARKA PLAN */
+.bg{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:linear-gradient(-45deg,#ff00cc,#00ffff,#ffcc00,#00ff88);
+  background-size:400% 400%;
+  animation:bg 6s ease infinite;
+  z-index:-2;
+}
+
+@keyframes bg{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+
+#menu{
+  position:absolute;
+  width:100%;
+  height:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+
+#ui{
+  position:absolute;
+  top:10px;
+  left:10px;
+  background:rgba(0,0,0,0.5);
+  padding:8px;
+  border-radius:8px;
+}
+
+#q{
+  position:absolute;
+  top:80px;
+  width:80%;
+  left:10%;
+  text-align:center;
+  background:rgba(0,0,0,0.7);
+  padding:15px;
+  border-radius:12px;
+}
+
+#answers{
+  position:absolute;
+  bottom:80px;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  gap:20px;
+}
+
+.box{
+  width:180px;
+  height:90px;
+  background:white;
+  color:black;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.correct{background:#7CFC90;}
+.wrong{background:#ff4d4d;}
+</style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+
+<div id="menu">
+<h1>📖 PEYGAMBERİMİZİN HAYATI</h1>
+<button onclick="start()">BAŞLA</button>
+</div>
+
+<div id="ui">Skor: 0</div>
+<div id="q">...</div>
+
+<div id="answers">
+<div class="box" onclick="pick(0)"></div>
+<div class="box" onclick="pick(1)"></div>
+<div class="box" onclick="pick(2)"></div>
+</div>
+
+<script>
+
+let score=0;
+let index=0;
+
+/* 🔊 SESLER */
+function good(){
+let ctx=new AudioContext();
+let o=ctx.createOscillator();
+o.type="sine";
+o.frequency.value=900;
+o.connect(ctx.destination);
+o.start();
+setTimeout(()=>o.stop(),120);
+}
+
+function fart(){
+let ctx=new AudioContext();
+let o=ctx.createOscillator();
+let g=ctx.createGain();
+
+o.type="sawtooth";
+o.frequency.value=60;
+
+g.gain.value=1;
+
+o.connect(g);
+g.connect(ctx.destination);
+
+o.start();
+
+g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.7);
+
+setTimeout(()=>o.stop(),700);
+}
+
+/* 📚 30 ZOR SORU */
+const pool=[
+{q:"Peygamberimizin 'El-Emin' olması neyi gösterir?",a:["Güvenilirliğini","Gücünü","Zenginliğini"],c:0},
+{q:"İlk vahiy nerede geldi?",a:["Hira","Sevr","Uhud"],c:0},
+{q:"Hicret nereye?",a:["Medine","Mekke","Taif"],c:0},
+{q:"Hicret yılı?",a:["622","610","630"],c:0},
+{q:"İlk sure?",a:["Alak","Fatiha","Nas"],c:0},
+
+{q:"Vahiy meleği?",a:["Cebrail","Mikail","İsrafil"],c:0},
+{q:"Peygamberlik yaşı?",a:["40","30","50"],c:0},
+{q:"Peygamberlik süresi?",a:["23","10","40"],c:0},
+{q:"Kabir şehri?",a:["Medine","Mekke","Kudüs"],c:0},
+{q:"Son peygamber?",a:["Hz Muhammed","Hz İsa","Hz Musa"],c:0},
+
+{q:"Bedir Savaşı?",a:["624","622","630"],c:0},
+{q:"Uhud Savaşı?",a:["625","624","630"],c:1},
+{q:"Hicret nedir?",a:["Göç","Savaş","Ticaret"],c:0},
+{q:"İslam’ın temeli?",a:["Tevhid","Şirk","Put"],c:0},
+{q:"İlk Müslüman kadın?",a:["Hz Hatice","Hz Aişe","Hz Meryem"],c:0},
+
+{q:"İlk Müslüman erkek?",a:["Hz Ali","Hz Ömer","Hz Osman"],c:0},
+{q:"Mescid-i Nebi?",a:["Medine","Mekke","Taif"],c:0},
+{q:"Veda Haccı?",a:["632","630","622"],c:0},
+{q:"Vahiy süresi?",a:["23 yıl","10 yıl","5 yıl"],c:0},
+{q:"Süt anne?",a:["Halime","Hatice","Aişe"],c:0},
+
+{q:"Dede?",a:["Abdulmuttalib","Ebu Talip","Hamza"],c:0},
+{q:"Babası?",a:["Abdullah","Ebu Talip","Hamza"],c:0},
+{q:"Annesi?",a:["Amine","Hatice","Aişe"],c:0},
+{q:"Mekke dönemi?",a:["Zor","Kolay","Rahat"],c:0},
+{q:"Medine dönemi?",a:["Devlet","Kaos","Ticaret"],c:0},
+
+{q:"Amaç?",a:["Uyarı","Para","Savaş"],c:0},
+{q:"İlk şehir?",a:["Mekke","Medine","Şam"],c:0},
+{q:"Arkadaş?",a:["Hz Ebu Bekir","Hz Ali","Hz Ömer"],c:0},
+{q:"Yayılma?",a:["Ahlak","Savaş","Para"],c:0},
+{q:"Özellik?",a:["Güvenilir","Zengin","Güçlü"],c:0}
+];
+
+function start(){
+document.getElementById("menu").style.display="none";
+load();
+}
+
+function load(){
+
+if(index>=pool.length){
+document.getElementById("q").innerText="🏁 BİTTİ | SKOR: "+score;
+return;
+}
+
+let q=pool[index];
+document.getElementById("q").innerText=q.q;
+
+let arr=q.a.map((t,i)=>({t,i}));
+arr.sort(()=>Math.random()-0.5);
+
+let boxes=document.querySelectorAll(".box");
+
+arr.forEach((o,i)=>{
+boxes[i].innerText=o.t;
+boxes[i].dataset.i=o.i;
+boxes[i].className="box";
+});
+
+document.getElementById("ui").innerText="Skor: "+score;
+}
+
+function pick(i){
+
+let q=pool[index];
+let boxes=document.querySelectorAll(".box");
+let real=parseInt(boxes[i].dataset.i);
+
+if(real===q.c){
+score+=10;
+good();
+boxes[i].classList.add("correct");
+}else{
+score-=5;
+fart();
+boxes[i].classList.add("wrong");
+}
+
+setTimeout(()=>{
+index++;
+load();
+},500);
+}
+
+</script>
+
+</body>
+</html>
